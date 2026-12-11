@@ -1,6 +1,6 @@
 {
 	"name": "delphicanon",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Canon Delphi Components for Ember, ported from the delphitools iOS app.",
 	"keywords": [
 		"ember-addon"
