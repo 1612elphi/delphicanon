@@ -1,5 +1,8 @@
 import {
 	Expression,
+	binary,
+	operatorWords,
+	relations,
 	layoutRow,
 	Row,
 	type Item,
@@ -22,7 +25,7 @@ export type Family =
 	| 'clear'
 	| 'done';
 
-const operationSigns = ['+', '−', '×', '=', ','];
+const operationSigns = ['+', '−', '×', ',', ...binary, ...relations];
 
 /** The family a key belongs to wherever it appears, for keys placed outside the keypad. */
 export function familyOf(key: Key): Family {
@@ -38,6 +41,9 @@ export function familyOf(key: Key): Family {
 		case 'limit':
 		case 'binomial':
 		case 'permutation':
+		case 'partial':
+		case 'multiIntegral':
+		case 'operator':
 			return 'calculus';
 		case 'divide':
 		case 'delete':
@@ -411,6 +417,79 @@ export function label(
 					size * 0.03,
 				)
 				.append(italic('r'), size * 0.03);
+		case 'subscript':
+			return row([
+				sym('x'),
+				{ kind: 'subscript', sub: letters('n') },
+			]);
+		case 'matrix':
+			return row([
+				{
+					kind: 'matrix',
+					cells: Array.from(
+						{ length: key.rows },
+						() =>
+							Array.from(
+								{
+									length: key.columns,
+								},
+								() => new Row(),
+							),
+					),
+				},
+			]);
+		case 'accent':
+			return row([
+				{
+					kind: 'accent',
+					accent: key.accent,
+					inner: letters('x'),
+				},
+			]);
+		case 'partial':
+			return setter.derivativeOperator(
+				setter.text(variable, {
+					italic: isItalic(variable),
+					level: 1,
+				}),
+				0,
+				'∂',
+			);
+		case 'cases':
+			return row([
+				{
+					kind: 'cases',
+					rows: Array.from(
+						{ length: key.count },
+						(): [Row, Row] => [
+							new Row(),
+							new Row(),
+						],
+					),
+				},
+			]);
+		case 'multiIntegral':
+			return setter.integralSign(
+				key.sign === '∮'
+					? undefined
+					: setter.text('D', {
+							italic: true,
+							level: 2,
+						}),
+				undefined,
+				0,
+				key.sign,
+			);
+		case 'text':
+			return setter.text('text');
+		case 'operator':
+			return row([
+				{
+					kind: 'operator',
+					name: key.name,
+					below: new Row(),
+				},
+			]);
 		case 'clear':
 			return setter.text('AC');
 		default:
@@ -429,6 +508,21 @@ const spokenNames: Partial<Record<string, string>> = {
 	root: 'Square root',
 	'fence:abs': 'Absolute value',
 	clear: 'Clear',
+	subscript: 'Subscript',
+	partial: 'Partial derivative',
+	cases: 'Cases',
+	text: 'Text',
+	'fence:norm': 'Norm',
+	'fence:angle': 'Angle brackets',
+	'accent:bar': 'Bar',
+	'accent:hat': 'Hat',
+	'accent:dot': 'Dot',
+	'accent:ddot': 'Double dot',
+	'accent:vec': 'Vector',
+	'accent:tilde': 'Tilde',
+	'multiIntegral:∬': 'Double integral',
+	'multiIntegral:∭': 'Triple integral',
+	'multiIntegral:∮': 'Contour integral',
 };
 
 /** What a screen reader reads for a key. */
@@ -438,9 +532,15 @@ export function spoken(key: Key, variable: string): string {
 			? `symbol:${key.symbol}`
 			: key.kind === 'fence'
 				? `fence:${key.fence}`
-				: key.kind;
+				: key.kind === 'accent'
+					? `accent:${key.accent}`
+					: key.kind === 'multiIntegral'
+						? `multiIntegral:${key.sign}`
+						: key.kind;
 	const named = spokenNames[id];
 	if (named) return named;
+	if (key.kind === 'operator') return operatorWords[key.name] ?? key.name;
+	if (key.kind === 'matrix') return `Matrix ${key.rows}×${key.columns}`;
 	const typed = new Expression('', variable);
 	typed.apply(key);
 	return typed.text.replaceAll('()', '').replaceAll('(,)', '');
@@ -459,6 +559,8 @@ const typedSigns: Record<string, Key> = {
 	'(': { kind: 'open' },
 	')': { kind: 'close' },
 	'|': { kind: 'fence', fence: 'abs' },
+	_: { kind: 'subscript' },
+	'"': { kind: 'text' },
 	ArrowLeft: { kind: 'left' },
 	ArrowRight: { kind: 'right' },
 	ArrowUp: { kind: 'up' },

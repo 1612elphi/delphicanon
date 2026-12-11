@@ -29,6 +29,10 @@ function markKey(mark: Mark): string {
 			);
 		case 'radical':
 			return 'root';
+		case 'brace':
+			return '{';
+		case 'angle':
+			return mark.open ? '⟨' : '⟩';
 		case 'hole':
 			return 'hole';
 	}

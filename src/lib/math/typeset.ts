@@ -4,6 +4,7 @@ import {
 	N,
 	shown,
 	structural,
+	type Accent,
 	type Fence,
 	type Node,
 } from './node.ts';
@@ -22,6 +23,10 @@ export type Mark =
 	/** Half of a floor or ceiling bracket. */
 	| { m: 'corner'; open: boolean; floor: boolean }
 	| { m: 'radical' }
+	/** A left curly brace, as cases open with. */
+	| { m: 'brace' }
+	/** Half of an angle bracket pair. */
+	| { m: 'angle'; open: boolean }
 	| { m: 'hole' };
 
 export type Ink = 'input' | 'result' | 'accent';
@@ -660,6 +665,9 @@ export class Typesetter {
 	/** Absolute value bars, or floor or ceiling brackets, around `content`. */
 	fence(kind: Fence, content: Box, level: number): Box {
 		if (kind === 'abs') return this.bars(content, level);
+		if (kind === 'norm')
+			return this.bars(this.bars(content, level), level);
+		if (kind === 'angle') return this.angled(content, level);
 		const s = this.points(level);
 		const top = -Math.max(content.ascent, s * 0.72) - s * 0.08;
 		const bottom = Math.max(content.descent, s * 0.2) + s * 0.08;
@@ -738,9 +746,10 @@ export class Typesetter {
 		lower: Box | undefined,
 		upper: Box | undefined,
 		level: number,
+		glyph = '∫',
 	): Box {
 		const s = this.points(level);
-		const sign = this.text('∫', { level, scale: 1.55 });
+		const sign = this.text(glyph, { level, scale: 1.55 });
 		const box = sign.lowered(
 			(sign.ascent - sign.descent) / 2 - s * 0.26,
 		);
@@ -774,14 +783,14 @@ export class Typesetter {
 		);
 	}
 
-	/** d over d and the variable, as a fraction. */
-	derivativeOperator(variable: Box, level: number): Box {
-		const bottom = this.text('d', { level: level + 1 }).append(
+	/** d over d and the variable, as a fraction; ∂ for a partial derivative. */
+	derivativeOperator(variable: Box, level: number, glyph = 'd'): Box {
+		const bottom = this.text(glyph, { level: level + 1 }).append(
 			variable,
 			this.points(level) * 0.03,
 		);
 		return this.fraction(
-			this.text('d', { level: level + 1 }),
+			this.text(glyph, { level: level + 1 }),
 			bottom,
 			level,
 		);
@@ -790,23 +799,173 @@ export class Typesetter {
 	/** `lim` with the variable's approach set small under it. */
 	limitOperator(variable: Box, approach: Box, level: number): Box {
 		const s = this.points(level);
-		const lim = this.text('lim', { level });
 		const below = variable
 			.append(
 				this.text('→', { level: this.script(level) }),
 				s * 0.03,
 			)
 			.append(approach, s * 0.03);
-		const width = Math.max(lim.width, below.width);
-		const belowBaseline = lim.descent + s * 0.14 + below.ascent;
+		return this.under(this.text('lim', { level }), below, level);
+	}
+
+	/** `top` with `below` set small and centred under it: lim, max over a set, ⋃ over an index. */
+	under(top: Box, below: Box, level: number): Box {
+		const s = this.points(level);
+		const width = Math.max(top.width, below.width);
+		const belowBaseline = top.descent + s * 0.14 + below.ascent;
 		const box = new Box(
 			width,
-			lim.ascent,
+			top.ascent,
 			belowBaseline + below.descent,
 		);
-		box.embed(lim, (width - lim.width) / 2);
+		box.embed(top, (width - top.width) / 2);
 		box.embed(below, (width - below.width) / 2, belowBaseline);
 		return box;
+	}
+
+	/** A large operator sign (Σ, ⋃) centred on the axis. */
+	largeSign(glyph: string, level: number): Box {
+		const s = this.points(level);
+		const sign = this.text(glyph, { level, scale: 1.4 });
+		return sign.lowered(
+			(sign.ascent - sign.descent) / 2 - s * 0.26,
+		);
+	}
+
+	/** A mark set over `content`, centred; the vector arrow and the bar span it. */
+	accent(kind: Accent, content: Box, level: number): Box {
+		const s = this.points(level);
+		const top = -Math.max(content.ascent, s * 0.5);
+		const box = new Box(content.width, 0, content.descent);
+		box.embed(content, 0);
+		if (kind === 'bar') {
+			const weight = Math.max(1, s * 0.05);
+			box.atoms.push({
+				mark: { m: 'rule' },
+				frame: {
+					x: s * 0.04,
+					y: top - s * 0.1 - weight,
+					width: Math.max(
+						content.width - s * 0.08,
+						s * 0.3,
+					),
+					height: weight,
+				},
+				weight: 0,
+				ink: this.ink,
+			});
+			box.ascent = -top + s * 0.1 + weight;
+			return box;
+		}
+		const glyph = {
+			hat: 'ˆ',
+			dot: '˙',
+			ddot: '¨',
+			vec: '→',
+			tilde: '˜',
+		}[kind];
+		const mark = this.text(glyph, {
+			level,
+			scale: kind === 'vec' ? 0.6 : 1,
+		});
+		// spacing accents draw high in their em, so their baseline drops into the content; the arrow sits on its axis
+		const y = kind === 'vec' ? top - s * 0.02 : top + s * 0.5;
+		box.embed(mark, (content.width - mark.width) / 2, y);
+		box.ascent = Math.max(content.ascent, -y + mark.ascent);
+		return box;
+	}
+
+	/**
+	 * Cells in rows and columns, centred on the axis. Columns are as wide as
+	 * their widest cell; `left` aligns cells left, as cases do.
+	 */
+	table(
+		cells: Box[][],
+		level: number,
+		{ gap = 0.9, left = false } = {},
+	): Box {
+		const s = this.points(level);
+		const columns = Math.max(...cells.map((row) => row.length));
+		const widths = Array.from({ length: columns }, (_, c) =>
+			Math.max(0, ...cells.map((row) => row[c]?.width ?? 0)),
+		);
+		const rowGap = s * 0.3;
+		const heights = cells.map((row) => ({
+			ascent: Math.max(s * 0.72, ...row.map((b) => b.ascent)),
+			descent: Math.max(
+				s * 0.2,
+				...row.map((b) => b.descent),
+			),
+		}));
+		const total =
+			heights.reduce(
+				(sum, h) => sum + h.ascent + h.descent,
+				0,
+			) +
+			rowGap * (cells.length - 1);
+		const axis = s * 0.26;
+		const top = -axis - total / 2;
+		const width =
+			widths.reduce((sum, w) => sum + w, 0) +
+			s * gap * (columns - 1);
+		const box = new Box(width, -top, total + top);
+		let y = top;
+		cells.forEach((row, r) => {
+			const baseline = y + heights[r]!.ascent;
+			let x = 0;
+			row.forEach((cell, c) => {
+				const w = widths[c]!;
+				box.embed(
+					cell,
+					x + (left ? 0 : (w - cell.width) / 2),
+					baseline,
+				);
+				x += w + s * gap;
+			});
+			y = baseline + heights[r]!.descent + rowGap;
+		});
+		return box;
+	}
+
+	/** A left brace the height of `content`, then `content`. */
+	brace(content: Box, level: number): Box {
+		const s = this.points(level);
+		const top = -content.ascent - s * 0.08;
+		const height = content.height + s * 0.16;
+		const width = s * 0.32 + content.height * 0.02;
+		return new Box(width, -top, height + top, [
+			{
+				mark: { m: 'brace' },
+				frame: { x: 0, y: top, width, height },
+				weight: Math.max(1, s * 0.06),
+				ink: this.ink,
+			},
+		]).append(content, s * 0.12);
+	}
+
+	/** Angle brackets ⟨ ⟩ around `content`. */
+	angled(content: Box, level: number): Box {
+		const s = this.points(level);
+		const top = -Math.max(content.ascent, s * 0.72) - s * 0.08;
+		const bottom = Math.max(content.descent, s * 0.2) + s * 0.08;
+		const width = s * 0.22 + (bottom - top) * 0.04;
+		const side = (open: boolean) =>
+			new Box(width, -top, bottom, [
+				{
+					mark: { m: 'angle', open },
+					frame: {
+						x: 0,
+						y: top,
+						width,
+						height: bottom - top,
+					},
+					weight: Math.max(1, s * 0.05),
+					ink: this.ink,
+				},
+			]);
+		return side(true)
+			.append(content, s * 0.06)
+			.append(side(false), s * 0.06);
 	}
 
 	/** Two lines centred on the axis with no bar: a binomial coefficient's inside. */

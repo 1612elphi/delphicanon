@@ -23,7 +23,13 @@ export type Node =
 	| { k: 'derivative'; a: Node; v: string }
 	| { k: 'integral'; a: Node; v: string };
 
-export type Fence = 'abs' | 'floor' | 'ceil';
+/** Relation signs the parser reads between two sides, as it reads `=`. */
+export const relationSigns = '=<>≤≥≠≈≡≢∼≃≅∝≪≫∣∥⊥≔∈∉∋⊂⊆⊄⊃⊇→←↔↦⇒⇐⇔⊢⊨';
+
+export type Fence = 'abs' | 'floor' | 'ceil' | 'norm' | 'angle';
+
+/** Marks set over a letter: x̄ x̂ ẋ ẍ x⃗ x̃. */
+export type Accent = 'bar' | 'hat' | 'dot' | 'ddot' | 'vec' | 'tilde';
 
 export const N = {
 	number: (v: string): Node => ({ k: 'number', v }),
@@ -138,7 +144,10 @@ export const isLetter = (c: string | undefined) =>
 export function isItalic(text: string): boolean {
 	return (
 		!['π', '∞', '∅'].includes(text) &&
-		[...text].every((c) => isLetter(c))
+		// letterlike symbols, ℕ ℝ ℂ, stay upright
+		[...text].every(
+			(c) => isLetter(c) && !/[\u2100-\u214F]/u.test(c),
+		)
 	);
 }
 
@@ -147,6 +156,8 @@ export function isItalic(text: string): boolean {
 type Token =
 	| { t: 'number'; v: string }
 	| { t: 'name'; v: string }
+	/** Words in double quotes, set upright. */
+	| { t: 'text'; v: string }
 	| { t: 'op'; v: string };
 
 const digit = (c: string) => (c >= '0' && c <= '9') || c === '.';
@@ -165,6 +176,10 @@ function tokenise(text: string): Token[] {
 	while (i < chars.length) {
 		const c = chars[i]!;
 		if (/\s/u.test(c)) {
+			i += 1;
+		} else if (c === '"') {
+			i += 1;
+			tokens.push({ t: 'text', v: scan((d) => d !== '"') });
 			i += 1;
 		} else if (digit(c)) {
 			tokens.push({ t: 'number', v: scan(digit) });
@@ -212,9 +227,10 @@ class Parser {
 
 	statement(): Node {
 		const left = this.expression();
-		return this.take('=')
-			? N.relation('=', left, this.expression())
-			: left;
+		const p = this.peek;
+		if (p?.t !== 'op' || !relationSigns.includes(p.v)) return left;
+		this.at += 1;
+		return N.relation(p.v, left, this.expression());
 	}
 
 	private expression(): Node {
@@ -263,6 +279,10 @@ class Parser {
 		if (p?.t === 'number') {
 			this.at += 1;
 			return N.number(p.v);
+		}
+		if (p?.t === 'text') {
+			this.at += 1;
+			return N.word(p.v);
 		}
 		if (p?.t === 'name') {
 			this.at += 1;

@@ -89,6 +89,26 @@ export function atomElement(atom: Atom, frame: Rect = atom.frame): SVGElement {
 				'round',
 			);
 			break;
+		case 'brace': {
+			const mid = y + h / 2;
+			const [right, waist, tip] = [x + w, x + w * 0.5, x];
+			el = stroked(
+				`M${r(right)} ${r(y)}Q${r(waist)} ${r(y)} ${r(waist)} ${r(y + h * 0.12)}L${r(waist)} ${r(mid - h * 0.08)}Q${r(waist)} ${r(mid)} ${r(tip)} ${r(mid)}Q${r(waist)} ${r(mid)} ${r(waist)} ${r(mid + h * 0.08)}L${r(waist)} ${r(y + h * 0.88)}Q${r(waist)} ${r(y + h)} ${r(right)} ${r(y + h)}`,
+				atom.weight,
+				'round',
+				'round',
+			);
+			break;
+		}
+		case 'angle': {
+			const [near, far] = mark.open ? [x + w, x] : [x, x + w];
+			el = stroked(
+				`M${r(near)} ${r(y)}L${r(far)} ${r(y + h / 2)}L${r(near)} ${r(y + h)}`,
+				atom.weight,
+				'miter',
+			);
+			break;
+		}
 		case 'hole': {
 			const half = atom.weight / 2;
 			el = element('rect', {

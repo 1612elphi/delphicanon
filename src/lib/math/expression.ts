@@ -3,7 +3,9 @@ import {
 	isLetter,
 	N,
 	parse,
+	relationSigns,
 	shown,
+	type Accent,
 	type Fence,
 	type Node,
 } from './node.ts';
@@ -44,7 +46,50 @@ export type Item =
 	| { kind: 'derivative'; body: Row }
 	| { kind: 'limit'; to: Row; body: Row }
 	| { kind: 'binomial'; n: Row; r: Row }
-	| { kind: 'permutation'; n: Row; r: Row };
+	| { kind: 'permutation'; n: Row; r: Row }
+	/** A subscript on the item before it, as power is a superscript. */
+	| { kind: 'subscript'; sub: Row }
+	/** Rows of cells in parentheses; a column vector has one column. */
+	| { kind: 'matrix'; cells: Row[][] }
+	| { kind: 'accent'; accent: Accent; inner: Row }
+	/** ∂/∂x of the body, with the expression's variable. */
+	| { kind: 'partial'; body: Row }
+	/** A brace before rows of a value and its condition. */
+	| { kind: 'cases'; rows: [Row, Row][] }
+	/** ∬, ∭ or ∮ over a region, with no differential: it is typed. */
+	| { kind: 'multiIntegral'; sign: MultiIntegral; region: Row; body: Row }
+	/** Words set upright. */
+	| { kind: 'text'; inner: Row }
+	/** max, sup, ⋃ and the like with a condition set under them. */
+	| { kind: 'operator'; name: string; below: Row };
+
+export type MultiIntegral = '∬' | '∭' | '∮';
+const multiIntegralNames: Record<MultiIntegral, string> = {
+	'∬': 'iint',
+	'∭': 'iiint',
+	'∮': 'oint',
+};
+
+/** Operators set with a condition under them; the large ones show a sign, the rest their name. */
+export const operatorSigns: Record<string, string> = {
+	sum: 'Σ',
+	prod: 'Π',
+	bigcup: '⋃',
+	bigcap: '⋂',
+};
+export const operatorWords: Record<string, string> = {
+	max: 'max',
+	min: 'min',
+	sup: 'sup',
+	inf: 'inf',
+	limsup: 'lim sup',
+	liminf: 'lim inf',
+	argmax: 'arg max',
+	argmin: 'arg min',
+};
+const isOperatorName = (name: string) =>
+	name in operatorSigns || name in operatorWords;
+const accents = new Set<string>(['bar', 'hat', 'dot', 'ddot', 'vec', 'tilde']);
 
 /** An item's slots in the order the caret walks them. */
 export function slots(item: Item): Row[] {
@@ -79,6 +124,21 @@ export function slots(item: Item): Row[] {
 				: [item.body];
 		case 'limit':
 			return [item.to, item.body];
+		case 'subscript':
+			return [item.sub];
+		case 'matrix':
+			return item.cells.flat();
+		case 'accent':
+		case 'text':
+			return [item.inner];
+		case 'partial':
+			return [item.body];
+		case 'cases':
+			return item.rows.flat();
+		case 'multiIntegral':
+			return [item.region, item.body];
+		case 'operator':
+			return [item.below];
 	}
 }
 
@@ -111,6 +171,27 @@ function slotFrom(item: Item, slot: number, up: boolean): number | undefined {
 					: 2
 				: slot === 2 || slot === 3
 					? 1
+					: undefined;
+		case 'matrix': {
+			const columns = item.cells[0]?.length ?? 1;
+			const target = slot + (up ? -columns : columns);
+			return target >= 0 && target < item.cells.flat().length
+				? target
+				: undefined;
+		}
+		case 'cases': {
+			const target = slot + (up ? -2 : 2);
+			return target >= 0 && target < item.rows.length * 2
+				? target
+				: undefined;
+		}
+		case 'multiIntegral':
+			return up
+				? slot === 0
+					? 1
+					: undefined
+				: slot === 1
+					? 0
 					: undefined;
 		case 'integral':
 			if (!item.lower) return undefined;
@@ -147,6 +228,9 @@ export type Key =
 				| 'limit'
 				| 'binomial'
 				| 'permutation'
+				| 'subscript'
+				| 'partial'
+				| 'text'
 				| 'left'
 				| 'right'
 				| 'up'
@@ -159,7 +243,13 @@ export type Key =
 	| { kind: 'fence'; fence: Fence }
 	| { kind: 'function'; name: string; arity: number }
 	| { kind: 'series'; product: boolean }
-	| { kind: 'integral'; bounded: boolean };
+	| { kind: 'integral'; bounded: boolean }
+	| { kind: 'matrix'; rows: number; columns: number }
+	| { kind: 'accent'; accent: Accent }
+	/** Cases with `count` rows. */
+	| { kind: 'cases'; count: number }
+	| { kind: 'multiIntegral'; sign: MultiIntegral }
+	| { kind: 'operator'; name: string };
 
 export function sameKey(a: Key, b: Key): boolean {
 	return JSON.stringify(a) === JSON.stringify(b);
@@ -184,7 +274,11 @@ export function opensSlot(key: Key): boolean {
 
 const times = '×';
 const minus = '−';
-const operators = new Set(['+', minus, times, '=', ',']);
+/** Relations, set with the wide gap of `=`. */
+export const relations = new Set([...relationSigns]);
+/** Binary operators beyond + − ×, set with an operator's gap. */
+export const binary = [...'±∓·∘∗⊕⊗∪∩∖∧∨'];
+const operators = new Set(['+', minus, times, ',', ...binary, ...relations]);
 
 const numeral = /^[\p{N}.]*$/u;
 function isOperator(item: Item) {
@@ -208,7 +302,7 @@ function endsOperand(item: Item) {
 function startsOperand(item: Item) {
 	if (item.kind === 'symbol')
 		return isNumeral(item) || isName(item.symbol);
-	return item.kind !== 'power';
+	return item.kind !== 'power' && item.kind !== 'subscript';
 }
 
 /**
@@ -434,6 +528,80 @@ export class Expression {
 					},
 					0,
 				);
+			case 'subscript':
+				return this.insert(
+					{ kind: 'subscript', sub: empty() },
+					0,
+				);
+			case 'partial':
+				return this.insert(
+					{ kind: 'partial', body: empty() },
+					0,
+				);
+			case 'text':
+				return this.insert(
+					{ kind: 'text', inner: empty() },
+					0,
+				);
+			case 'matrix':
+				return this.insert(
+					{
+						kind: 'matrix',
+						cells: Array.from(
+							{ length: key.rows },
+							() =>
+								Array.from(
+									{
+										length: key.columns,
+									},
+									empty,
+								),
+						),
+					},
+					0,
+				);
+			case 'accent':
+				return this.insert(
+					{
+						kind: 'accent',
+						accent: key.accent,
+						inner: empty(),
+					},
+					0,
+				);
+			case 'cases':
+				return this.insert(
+					{
+						kind: 'cases',
+						rows: Array.from(
+							{ length: key.count },
+							(): [Row, Row] => [
+								empty(),
+								empty(),
+							],
+						),
+					},
+					0,
+				);
+			case 'multiIntegral':
+				return this.insert(
+					{
+						kind: 'multiIntegral',
+						sign: key.sign,
+						region: empty(),
+						body: empty(),
+					},
+					0,
+				);
+			case 'operator':
+				return this.insert(
+					{
+						kind: 'operator',
+						name: key.name,
+						below: empty(),
+					},
+					0,
+				);
 			case 'close': {
 				let current = row;
 				for (
@@ -451,6 +619,9 @@ export class Expression {
 							'fence',
 							'logBase',
 							'derivative',
+							'partial',
+							'accent',
+							'text',
 						].includes(kind)
 					) {
 						this.caret = {
@@ -566,7 +737,10 @@ export class Expression {
 				this.caret = { row, index: row.items.length };
 				return;
 			}
-			if (item.kind === 'power' && !up) {
+			if (
+				(item.kind === 'power' && !up) ||
+				(item.kind === 'subscript' && up)
+			) {
 				this.caret = {
 					row: found.row,
 					index: found.index + 1,
@@ -575,17 +749,18 @@ export class Expression {
 			}
 			current = found.row;
 		}
-		if (!up) return;
 		const { row, index } = this.caret;
-		const before = row.items[index - 1];
-		const after = row.items[index];
-		if (before?.kind === 'power')
+		const script = up ? 'power' : 'subscript';
+		const inner = (item: Item | undefined) =>
+			item?.kind === script ? slots(item)[0] : undefined;
+		const before = inner(row.items[index - 1]);
+		const after = inner(row.items[index]);
+		if (before)
 			this.caret = {
-				row: before.exponent,
-				index: before.exponent.items.length,
+				row: before,
+				index: before.items.length,
 			};
-		else if (after?.kind === 'power')
-			this.caret = { row: after.exponent, index: 0 };
+		else if (after) this.caret = { row: after, index: 0 };
 	}
 
 	/**
@@ -707,6 +882,30 @@ function itemText(item: Item, v: string): string {
 			return `(factorial(${t(item.n)})/(factorial(${t(item.r)})*factorial((${t(item.n)})-(${t(item.r)}))))`;
 		case 'permutation':
 			return `(factorial(${t(item.n)})/factorial((${t(item.n)})-(${t(item.r)})))`;
+		// a plain subscript joins its base into one nerdamer name: x_1
+		case 'subscript':
+			return /^[\p{L}\p{N}]+$/u.test(t(item.sub))
+				? `_${t(item.sub)}`
+				: `_(${t(item.sub)})`;
+		case 'matrix':
+			return `matrix(${item.cells.map((row) => `[${row.map(t).join(',')}]`).join(',')})`;
+		case 'accent':
+			return `${item.accent}(${t(item.inner)})`;
+		case 'partial':
+			return `pdiff(${t(item.body)},${v})`;
+		case 'cases':
+			return `cases(${item.rows.flat().map(t).join(',')})`;
+		case 'multiIntegral':
+			return `${multiIntegralNames[item.sign]}(${t(item.body)},${t(item.region)})`;
+		case 'text':
+			return `"${item.inner.items
+				.map((i) =>
+					i.kind === 'symbol' ? i.symbol : '',
+				)
+				.join('')
+				.replaceAll('"', '')}"`;
+		case 'operator':
+			return `${item.name}_(${t(item.below)})`;
 	}
 }
 
@@ -754,15 +953,36 @@ function nodeItems(node: Node): Item[] {
 	switch (node.k) {
 		case 'number':
 			return [...node.v].map(sym);
-		case 'symbol':
+		case 'symbol': {
+			const at = node.v.indexOf('_');
+			if (at > 0)
+				return [
+					sym(node.v.slice(0, at)),
+					{
+						kind: 'subscript',
+						sub: new Row(
+							[
+								...node.v.slice(
+									at + 1,
+								),
+							].map(sym),
+						),
+					},
+				];
 			return [
 				sym(
 					{ pi: 'π', Infinity: '∞' }[node.v] ??
 						node.v,
 				),
 			];
+		}
 		case 'word':
-			return [sym(node.v)];
+			return [
+				{
+					kind: 'text',
+					inner: new Row([...node.v].map(sym)),
+				},
+			];
 		case 'hole':
 			return [];
 		case 'negate':
@@ -824,10 +1044,82 @@ function nodeItems(node: Node): Item[] {
 	}
 }
 
+/** Arguments as one row, commas between. */
+function joined(args: Node[]): Row {
+	return new Row(
+		args.flatMap((arg, index) => [
+			...(index > 0 ? [sym(',')] : []),
+			...nodeItems(arg),
+		]),
+	);
+}
+
 function call(name: string, args: Node[]): Item[] {
 	const rows = args.map(row);
 	const first = rows[0] ?? new Row();
 	const n = rows.length;
+	if (name.length > 1 && name.endsWith('_')) {
+		const base = name.slice(0, -1);
+		return isOperatorName(base)
+			? [
+					{
+						kind: 'operator',
+						name: base,
+						below: joined(args),
+					},
+				]
+			: [sym(base), { kind: 'subscript', sub: joined(args) }];
+	}
+	if (name === 'matrix' && n > 0)
+		return [
+			{
+				kind: 'matrix',
+				cells: args.map((arg) =>
+					arg.k === 'list'
+						? arg.items.map(row)
+						: [row(arg)],
+				),
+			},
+		];
+	if (accents.has(name) && n === 1)
+		return [
+			{
+				kind: 'accent',
+				accent: name as Accent,
+				inner: first,
+			},
+		];
+	if (name === 'pdiff' && n === 2)
+		return [{ kind: 'partial', body: first }];
+	if (name === 'cases' && n >= 2 && n % 2 === 0)
+		return [
+			{
+				kind: 'cases',
+				rows: Array.from(
+					{ length: n / 2 },
+					(_, i): [Row, Row] => [
+						rows[i * 2]!,
+						rows[i * 2 + 1]!,
+					],
+				),
+			},
+		];
+	const multi = (Object.keys(multiIntegralNames) as MultiIntegral[]).find(
+		(sign) => multiIntegralNames[sign] === name,
+	);
+	if (multi && n === 2)
+		return [
+			{
+				kind: 'multiIntegral',
+				sign: multi,
+				region: rows[1]!,
+				body: first,
+			},
+		];
+	if (name === 'norm' && n === 1)
+		return [{ kind: 'fence', fence: 'norm', inner: first }];
+	if (name === 'angle')
+		return [{ kind: 'fence', fence: 'angle', inner: joined(args) }];
 	if (name === 'sqrt') return [{ kind: 'root', radicand: first }];
 	if (name === 'abs' || name === 'floor' || name === 'ceil')
 		return [{ kind: 'fence', fence: name, inner: first }];
@@ -884,21 +1176,27 @@ function call(name: string, args: Node[]): Item[] {
 
 // MARK: layout
 
-const spaced = new Set(['+', minus, times]);
+const spaced = new Set(['+', minus, times, ...binary]);
 const symbolOf = (item: Item | undefined) =>
 	item?.kind === 'symbol' ? item.symbol : undefined;
 const italicItem = (item: Item | undefined) =>
 	item?.kind === 'symbol' && isItalic(shown(item.symbol));
 
 /** Space before `item`: around binary operators and relations, none inside a number, a hair between letters. */
-function gap(row: Row, index: number, s: number, level: number): number {
+function gap(
+	row: Row,
+	index: number,
+	s: number,
+	level: number,
+	roman: boolean,
+): number {
 	const previous = row.items[index - 1];
 	const item = row.items[index]!;
-	if (!previous) return 0;
+	if (!previous || roman) return 0;
 	const operatorGap = level >= 2 ? s * 0.12 : s * 0.22;
 	const before = symbolOf(previous);
 	const own = symbolOf(item);
-	if (before === '=' || own === '=')
+	if (relations.has(before ?? '') || relations.has(own ?? ''))
 		return level >= 2 ? s * 0.14 : s * 0.28;
 	if (own !== undefined && spaced.has(own)) return operatorGap;
 	if (before !== undefined && spaced.has(before)) {
@@ -907,12 +1205,12 @@ function gap(row: Row, index: number, s: number, level: number): number {
 			index >= 2 ? symbolOf(row.items[index - 2]) : '=';
 		return earlier !== undefined &&
 			(spaced.has(earlier) ||
-				earlier === '=' ||
+				relations.has(earlier) ||
 				earlier === ',')
 			? s * 0.04
 			: operatorGap;
 	}
-	if (item.kind === 'power') return s * 0.03;
+	if (item.kind === 'power' || item.kind === 'subscript') return s * 0.03;
 	if (before === ',') return s * 0.2;
 	// sin(x) x, (a+b)(a−b)
 	if (before === undefined) return s * 0.1;
@@ -933,11 +1231,14 @@ export function layoutRow(
 		caret,
 		variable = 'x',
 		isSlot = false,
+		roman = false,
 	}: {
 		level?: number;
 		caret?: Row;
 		variable?: string;
 		isSlot?: boolean;
+		/** Text: upright, with no gaps between letters. */
+		roman?: boolean;
 	} = {},
 ): Box {
 	const s = setter.points(level);
@@ -980,14 +1281,14 @@ export function layoutRow(
 	let previousAscent: number | undefined;
 	let previousItalic = false;
 	row.items.forEach((item, index) => {
-		const space = gap(row, index, s, level);
+		const space = gap(row, index, s, level, roman);
 		stops.push(box.width + space / 2);
 		let set: Box;
 		switch (item.kind) {
 			case 'symbol': {
 				const text = shown(item.symbol);
 				set = setter.text(text, {
-					italic: isItalic(text),
+					italic: !roman && isItalic(text),
 					level,
 				});
 				break;
@@ -1155,11 +1456,121 @@ export function layoutRow(
 					level,
 				);
 				break;
+			case 'subscript':
+				set = slot(item.sub, script).lowered(s * 0.22);
+				break;
+			case 'matrix':
+				set = setter.parens(
+					setter.table(
+						item.cells.map((cells) =>
+							cells.map((cell) =>
+								slot(
+									cell,
+									Math.max(
+										level,
+										1,
+									),
+								),
+							),
+						),
+						level,
+					),
+					level,
+				);
+				break;
+			case 'accent':
+				set = setter.accent(
+					item.accent,
+					slot(item.inner, level),
+					level,
+				);
+				break;
+			case 'partial':
+				set = setter
+					.derivativeOperator(
+						variableBox(level + 1),
+						level,
+						'∂',
+					)
+					.append(
+						setter.parens(
+							slot(item.body, level),
+							level,
+						),
+						s * 0.1,
+					);
+				break;
+			case 'cases':
+				set = setter.brace(
+					setter.table(
+						item.rows.map(
+							([
+								value,
+								condition,
+							]) => [
+								slot(
+									value,
+									Math.max(
+										level,
+										1,
+									),
+								),
+								slot(
+									condition,
+									Math.max(
+										level,
+										1,
+									),
+								),
+							],
+						),
+						level,
+						{ gap: 1.2, left: true },
+					),
+					level,
+				);
+				break;
+			case 'multiIntegral':
+				set = setter
+					.integralSign(
+						slot(item.region, script),
+						undefined,
+						level,
+						item.sign,
+					)
+					.append(bodied(item.body), s * 0.1);
+				break;
+			case 'text':
+				set = layoutRow(setter, item.inner, {
+					level,
+					caret,
+					variable,
+					isSlot: true,
+					roman: true,
+				});
+				break;
+			case 'operator': {
+				const sign = operatorSigns[item.name];
+				set = setter.under(
+					sign
+						? setter.largeSign(sign, level)
+						: setter.text(
+								operatorWords[
+									item
+										.name
+								] ?? item.name,
+								{ level },
+							),
+					slot(item.below, script),
+					level,
+				);
+				break;
+			}
 		}
 		const italicGap =
 			item.kind === 'power' && previousItalic ? s * 0.04 : 0;
 		box.append(set, space + italicGap);
-		if (item.kind !== 'power') {
+		if (item.kind !== 'power' && item.kind !== 'subscript') {
 			previousAscent = set.ascent;
 			previousItalic = italicItem(item);
 		}

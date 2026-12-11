@@ -458,6 +458,139 @@ module('Unit | lib/math', function () {
 		);
 	});
 
+	test('structures beyond the keypad type, print and come back', function (assert) {
+		const right: Key = { kind: 'right' };
+		const cases: [Key[], string][] = [
+			[[s('x'), { kind: 'subscript' }, s('1')], 'x_1'],
+			[
+				[
+					s('a'),
+					{ kind: 'subscript' },
+					s('n'),
+					s('+'),
+					s('1'),
+				],
+				'a_(n+1)',
+			],
+			[
+				[
+					{ kind: 'matrix', rows: 2, columns: 2 },
+					s('1'),
+					right,
+					s('2'),
+					{ kind: 'down' },
+					s('4'),
+				],
+				'matrix([1,2],[,4])',
+			],
+			[[{ kind: 'accent', accent: 'vec' }, s('v')], 'vec(v)'],
+			[[{ kind: 'partial' }, s('f')], 'pdiff(f,x)'],
+			[
+				[
+					{ kind: 'cases', count: 2 },
+					s('1'),
+					right,
+					s('x'),
+					{ kind: 'down' },
+					s('0'),
+				],
+				'cases(1,x,,0)',
+			],
+			[
+				[
+					{ kind: 'multiIntegral', sign: '∬' },
+					s('D'),
+					right,
+					s('f'),
+				],
+				'iint(f,D)',
+			],
+			[[{ kind: 'fence', fence: 'norm' }, s('v')], 'norm(v)'],
+			[[{ kind: 'text' }, s('i'), s('f')], '"if"'],
+			[
+				[{ kind: 'operator', name: 'max' }, s('x')],
+				'max_(x)',
+			],
+		];
+		for (const [keys, text] of cases) {
+			const typedText = typed(keys).text;
+			assert.strictEqual(typedText, text, text);
+			const filled = typedText
+				.replaceAll(',,', ',0,')
+				.replaceAll('[,', '[0,');
+			assert.strictEqual(
+				new Expression(filled).text,
+				filled,
+				`${filled} round trips`,
+			);
+		}
+		assert.strictEqual(
+			new Expression('x ≤ 3').text,
+			'x≤3',
+			'any relation parses',
+		);
+		const angle = typed([
+			{ kind: 'fence', fence: 'angle' },
+			s('u'),
+			s(','),
+			s('v'),
+		]).text;
+		assert.strictEqual(
+			new Expression(angle).text,
+			angle,
+			'angle brackets keep both sides',
+		);
+
+		const sub = typed([
+			s('x'),
+			{ kind: 'subscript' },
+			s('1'),
+			{ kind: 'up' },
+		]);
+		assert.strictEqual(
+			sub.caret.row,
+			sub.root,
+			'up leaves a subscript',
+		);
+		sub.apply({ kind: 'down' });
+		assert.notStrictEqual(
+			sub.caret.row,
+			sub.root,
+			'down enters the subscript beside the caret',
+		);
+
+		const setter = new Typesetter(metrics, 30);
+		for (const key of [
+			{ kind: 'subscript' },
+			{ kind: 'matrix', rows: 3, columns: 1 },
+			{ kind: 'accent', accent: 'bar' },
+			{ kind: 'accent', accent: 'hat' },
+			{ kind: 'partial' },
+			{ kind: 'cases', count: 3 },
+			{ kind: 'multiIntegral', sign: '∮' },
+			{ kind: 'fence', fence: 'angle' },
+			{ kind: 'text' },
+			{ kind: 'operator', name: 'bigcup' },
+		] as Key[]) {
+			assert.true(
+				label(key, 'x', 20, metrics).width > 0,
+				`${key.kind} labelled`,
+			);
+			const e = typed([s('y'), key]);
+			const box = layoutRow(setter, e.root, {
+				caret: e.caret.row,
+			});
+			assert.true(
+				box.width > 0 && box.height > 0,
+				`${key.kind} sets`,
+			);
+			assert.true(
+				box.carets.some((c) => c.row === e.caret.row),
+				`${key.kind} has a caret stop in its slot`,
+			);
+		}
+	});
+
 	test('keypad pages cover their grids once', function (assert) {
 		for (const [index, specs] of pages('t').entries()) {
 			const covered = new Set<number>();
