@@ -141,13 +141,16 @@ export const isLetter = (c: string | undefined) =>
 	c !== undefined && letter.test(c);
 
 /** Letters are italic; constants shown as signs (π, ∞, ∅) are upright. */
+/**
+ * Letters set upright, as TeX sets them: Greek capitals, letterlike symbols
+ * (ℕ ℝ ℵ ℓ) and the maths alphabets (𝔸 𝒜 𝔄), whose glyphs carry their style.
+ */
+const upright = /[\u0391-\u03A9\u2100-\u214F\u{1D400}-\u{1D7FF}]/u;
+
 export function isItalic(text: string): boolean {
 	return (
 		!['π', '∞', '∅'].includes(text) &&
-		// letterlike symbols, ℕ ℝ ℂ, stay upright
-		[...text].every(
-			(c) => isLetter(c) && !/[\u2100-\u214F]/u.test(c),
-		)
+		[...text].every((c) => isLetter(c) && !upright.test(c))
 	);
 }
 

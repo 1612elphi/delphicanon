@@ -1,5 +1,5 @@
 import { module, test } from 'qunit';
-import { N, parse, present, same } from '#src/lib/math/node.ts';
+import { N, isItalic, parse, present, same } from '#src/lib/math/node.ts';
 import {
 	Expression,
 	layoutRow,
@@ -529,6 +529,10 @@ module('Unit | lib/math', function () {
 			'x≤3',
 			'any relation parses',
 		);
+		for (const letter of ['Γ', 'Ω', 'ℝ', 'ℵ', '𝔸', '𝒜', '𝔤'])
+			assert.false(isItalic(letter), `${letter} is upright`);
+		for (const letter of ['x', 'γ', 'ϑ'])
+			assert.true(isItalic(letter), `${letter} is italic`);
 		const angle = typed([
 			{ kind: 'fence', fence: 'angle' },
 			s('u'),
