@@ -21,9 +21,31 @@ public enum FileExportService {
             try? FileManager.default.removeItem(at: folder)
             return
         }
-        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        sheet.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: folder) }
+        share(files: [url], from: view) { try? FileManager.default.removeItem(at: folder) }
+    }
+
+    /// Hand files to the share sheet, or to the Files picker when the host saves; `onEnd` runs when it closes.
+    public static func share(files: [URL], from view: UIView? = nil, onEnd: (() -> Void)? = nil) {
+        if CanonHost.savesToFiles() {
+            let picker = SavePicker(forExporting: files, asCopy: true)
+            picker.onEnd = onEnd
+            present(picker, from: view)
+            return
+        }
+        let sheet = UIActivityViewController(activityItems: files, applicationActivities: nil)
+        sheet.completionWithItemsHandler = { _, _, _, _ in onEnd?() }
         present(sheet, from: view)
+    }
+
+    private final class SavePicker: UIDocumentPickerViewController {
+        var onEnd: (() -> Void)?
+
+        override func viewDidDisappear(_ animated: Bool) {
+            super.viewDidDisappear(animated)
+            guard isBeingDismissed else { return }
+            onEnd?()
+            onEnd = nil
+        }
     }
 
     /// `name` with path separators and control characters replaced, so it stays one file name.
@@ -66,13 +88,14 @@ public enum FileExportService {
 
     // MARK: - Private
 
-    private static func present(_ activityVC: UIActivityViewController, from view: UIView?) {
-        guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-              let root = scene.windows.first?.rootViewController else { return }
-        if let popover = activityVC.popoverPresentationController {
-            popover.sourceView = view ?? root.view
-            popover.sourceRect = CGRect(x: root.view.bounds.midX, y: root.view.bounds.midY, width: 0, height: 0)
+    private static func present(_ sheet: UIViewController, from view: UIView?) {
+        guard let scene = view?.window?.windowScene ?? UIApplication.shared.connectedScenes.first as? UIWindowScene,
+              var top = scene.windows.first?.rootViewController else { return }
+        while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+        if sheet is UIActivityViewController, let popover = sheet.popoverPresentationController {
+            popover.sourceView = view ?? top.view
+            popover.sourceRect = view?.bounds ?? CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
         }
-        root.present(activityVC, animated: true)
+        top.present(sheet, animated: true)
     }
 }

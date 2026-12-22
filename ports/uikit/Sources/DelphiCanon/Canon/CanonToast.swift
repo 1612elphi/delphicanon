@@ -17,6 +17,7 @@ public final class CanonToast: UIView {
     /// - Parameter detail: the copied value, shown in mono after the title when it is one short line.
     public static func show(_ detail: String? = nil) {
         UIAccessibility.post(notification: .announcement, argument: String(localized: "Copied"))
+        guard CanonHost.showsCopyToast() else { return }
         let touched = lastTouch?.window.value.flatMap { isActive($0) ? $0 : nil }
         guard let window = touched ?? keyWindow else { return }
         let toast = current?.window === window ? current! : CanonToast()
