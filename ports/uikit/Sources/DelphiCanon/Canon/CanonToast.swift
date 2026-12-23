@@ -17,6 +17,7 @@ public final class CanonToast: UIView {
     /// - Parameter detail: the copied value, shown in mono after the title when it is one short line.
     public static func show(_ detail: String? = nil) {
         UIAccessibility.post(notification: .announcement, argument: String(localized: "Copied"))
+        guard CanonHost.showsCopyToast() else { return }
         let touched = lastTouch?.window.value.flatMap { isActive($0) ? $0 : nil }
         guard let window = touched ?? keyWindow else { return }
         let toast = current?.window === window ? current! : CanonToast()
@@ -60,7 +61,7 @@ public final class CanonToast: UIView {
         detail.font = .delphiMono(13, relativeTo: .footnote)
         detail.alpha = 0.7
         detail.lineBreakMode = .byTruncatingMiddle
-        let check = UIImageView(image: UIImage(systemName: "checkmark", withConfiguration: UIImage.SymbolConfiguration(textStyle: .subheadline, scale: .medium)))
+        let check = UIImageView(image: UIImage.canonSymbol("checkmark", UIImage.SymbolConfiguration(textStyle: .subheadline, scale: .medium)))
         check.tintColor = .delphiBackground
         for view in [check, title] {
             view.setContentHuggingPriority(.required, for: .horizontal)

@@ -1,9 +1,11 @@
 import UIKit
 
 extension UIImage {
-    /// An SF Symbol, else a custom symbol of that name in the main bundle's asset catalogue.
+    /// The host's drawn icon for `name`, else an SF Symbol, else a custom symbol of that name in the main bundle's asset catalogue.
     public static func canonSymbol(_ name: String, _ configuration: UIImage.Configuration? = nil) -> UIImage? {
-        UIImage(systemName: name, withConfiguration: configuration) ?? UIImage(named: name, in: nil, with: configuration)
+        CanonHost.drawnIcon(name, configuration)
+            ?? UIImage(systemName: name, withConfiguration: configuration)
+            ?? UIImage(named: name, in: nil, with: configuration)
     }
 }
 

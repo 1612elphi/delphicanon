@@ -1088,7 +1088,7 @@ public final class CanonMathField: UIControl {
         self.placeholder = placeholder
         self.size = size
         super.init(frame: .zero)
-        let glyph = UIImageView(image: UIImage(systemName: "keyboard"))
+        let glyph = UIImageView(image: UIImage.canonSymbol("keyboard"))
         glyph.tintColor = .delphiMutedForeground
         glyph.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .footnote)
         glyph.setContentHuggingPriority(.required, for: .horizontal)

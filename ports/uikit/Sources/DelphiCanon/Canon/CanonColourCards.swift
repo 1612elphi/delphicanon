@@ -22,8 +22,17 @@ public final class CanonColourCard: UIView {
         didSet { refresh() }
     }
 
+    /// The figure under each "Aa" and whether the ink is legible; a WCAG 2 ratio against 4.5 by default.
+    public var inkContrast: (_ ink: DelphiColour, _ ground: DelphiColour) -> (figure: String, passes: Bool) = { ink, ground in
+        let ratio = DelphiColour.contrastRatio(ground, ink)
+        return (ContrastRatio.figure(ratio), ratio >= ContrastRatio.aa)
+    } {
+        didSet { refresh() }
+    }
+
     private let swatch = UIView()
     private let nameLabel = UILabel.canon(nil, .headline, weight: .semibold)
+    private let titleCell = UIView()
     private let inks: [InkSample]
     private let values: [CanonValueLine]
     private var formats: AnyCancellable?
@@ -40,7 +49,7 @@ public final class CanonColourCard: UIView {
         let lines = UIStackView(arrangedSubviews: values)
         lines.axis = .vertical
         lines.spacing = DelphiMetrics.hairline
-        let title = UIView()
+        let title = titleCell
         title.backgroundColor = .delphiCard
         let info = UIStackView(arrangedSubviews: [title, lines])
         info.axis = .vertical
@@ -74,12 +83,7 @@ public final class CanonColourCard: UIView {
             heightAnchor.constraint(greaterThanOrEqualToConstant: 56).isActive = true
         }
 
-        let store = ColourFormatSettings.shared
-        formats = store.$primaryFormat.combineLatest(store.$secondaryFormat)
-            // init refresh covers it
-            .dropFirst()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.refresh() }
+        formats = ColourFormatSettings.shared.changes.sink { [weak self] in self?.refresh() }
         refresh()
     }
 
@@ -88,18 +92,20 @@ public final class CanonColourCard: UIView {
 
     private func refresh() {
         swatch.backgroundColor = colour.uiColor
-        nameLabel.text = name ?? ColourNames.closest(colour)
+        nameLabel.text = name ?? colour.nameText
+        titleCell.isHidden = nameLabel.text == nil
         let store = ColourFormatSettings.shared
         var shown: [ColourFormat] = [.hex]
         for format in [store.primaryFormat, store.secondaryFormat, .oklch, .rgb] where !shown.contains(format) {
             shown.append(format)
         }
         for (line, format) in zip(values, shown) {
-            line.show(format.label, format.formatted(colour))
+            line.show(format.label, colour.text(in: format))
         }
         for sample in inks {
             let level: Double = sample.isWhite ? 1 : 0
-            sample.show(ratio: DelphiColour.contrastRatio(colour, DelphiColour(r: level, g: level, b: level)))
+            let reading = inkContrast(DelphiColour(r: level, g: level, b: level), colour)
+            sample.show(reading.figure, passes: reading.passes)
         }
     }
 }
@@ -117,7 +123,7 @@ extension DelphiColour {
     }
 }
 
-/// "Aa" in white or black with its contrast ratio against the swatch under it.
+/// "Aa" in white or black with its contrast against the swatch under it.
 private final class InkSample: UIStackView {
     public let isWhite: Bool
     private let specimen = UILabel.canon("Aa", .title2, weight: .semibold)
@@ -141,9 +147,9 @@ private final class InkSample: UIStackView {
     @available(*, unavailable)
     public required init(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    public func show(ratio value: Double) {
-        ratio.text = ContrastRatio.figure(value)
-        alpha = value >= ContrastRatio.aa ? 1 : 0.45
+    public func show(_ figure: String, passes: Bool) {
+        ratio.text = figure
+        alpha = passes ? 1 : 0.45
     }
 }
 
@@ -175,7 +181,7 @@ public final class CanonValueLine: UIControl {
     private let layout: Layout
     private let format = UILabel.canon(nil, .caption2, weight: .semibold, colour: .delphiMutedForeground)
     private let value = UILabel.canon(nil, .callout)
-    private let glyph = UIImageView(image: UIImage(systemName: "doc.on.doc"))
+    private let glyph = UIImageView(image: UIImage.canonSymbol("doc.on.doc"))
     private var text = ""
     private var isHovering = false {
         didSet { paint() }
@@ -376,10 +382,7 @@ public final class CanonColourStrip: UIControl {
         isAccessibilityElement = true
         accessibilityTraits = .button
         addAction(UIAction { [unowned self] _ in copyValue() }, for: .touchUpInside)
-        formats = ColourFormatSettings.shared.$primaryFormat
-            .dropFirst()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in self?.refresh() }
+        formats = ColourFormatSettings.shared.changes.sink { [weak self] in self?.refresh() }
         refresh()
     }
 
@@ -394,13 +397,13 @@ public final class CanonColourStrip: UIControl {
 
     private func refresh() {
         swatch.backgroundColor = colour.uiColor
-        name.text = ColourNames.closest(colour)
+        name.text = colour.nameText
         value.text = formattedValue
-        accessibilityLabel = name.text
-        accessibilityValue = formattedValue
+        accessibilityLabel = name.text ?? formattedValue
+        accessibilityValue = name.text == nil ? nil : formattedValue
     }
 
-    private var formattedValue: String { ColourFormatSettings.shared.primaryFormat.formatted(colour) }
+    private var formattedValue: String { colour.text(in: ColourFormatSettings.shared.primaryFormat) }
 
     private func copyValue() {
         guard palette.isEmpty else { return }
@@ -412,21 +415,17 @@ public final class CanonColourStrip: UIControl {
 public final class CanonSwatch: UIControl {
     public var colour = DelphiColour(r: 0, g: 0, b: 0) {
         didSet {
-            guard colour != oldValue else { return }
-            backgroundColor = colour.uiColor
-            hex.textColor = colour.takesBlackInk ? .black : .white
-            hex.text = colour.hex
-            accessibilityValue = colour.hex
-            setNeedsLayout()
+            if colour != oldValue { refresh() }
         }
     }
 
     public override var accessibilityLabel: String? {
-        get { ColourNames.closest(colour) }
+        get { colour.nameText ?? colour.hexText }
         set {}
     }
 
     private let hex = UILabel.canon(nil, .caption2)
+    private var formats: AnyCancellable?
 
     public init() {
         super.init(frame: .zero)
@@ -436,7 +435,16 @@ public final class CanonSwatch: UIControl {
         isAccessibilityElement = true
         accessibilityTraits = .button
         animatesPress()
-        addAction(UIAction { [unowned self] _ in CanonCopyFeedback.copy(colour.hex) }, for: .touchUpInside)
+        addAction(UIAction { [unowned self] _ in CanonCopyFeedback.copy(colour.hexText) }, for: .touchUpInside)
+        formats = ColourFormatSettings.shared.changes.sink { [weak self] in self?.refresh() }
+    }
+
+    private func refresh() {
+        backgroundColor = colour.uiColor
+        hex.textColor = colour.takesBlackInk ? .black : .white
+        hex.text = colour.hexText
+        accessibilityValue = colour.nameText == nil ? nil : hex.text
+        setNeedsLayout()
     }
 
     @available(*, unavailable)
@@ -615,16 +623,17 @@ private final class PaletteSwatch: UIView {
         didSet {
             guard isWide != oldValue else { return }
             // name scan when shown
-            if isWide { name.text = ColourNames.closest(colour) }
+            if isWide { name.text = colour.nameText }
             setNeedsLayout()
         }
     }
 
     public override var accessibilityLabel: String? {
-        get { ColourNames.closest(colour) }
+        get { colour.nameText ?? colour.hexText }
         set {}
     }
 
+    private var formats: AnyCancellable?
     private let hex = UILabel.canon(nil, .caption1)
     private let details = UILabel.canon(nil, .caption2)
     private let name = UILabel.canon(nil, .subheadline, weight: .semibold)
@@ -639,6 +648,7 @@ private final class PaletteSwatch: UIView {
         }
         isAccessibilityElement = true
         accessibilityTraits = .button
+        formats = ColourFormatSettings.shared.changes.sink { [weak self] in self?.refresh() }
     }
 
     @available(*, unavailable)
@@ -648,16 +658,16 @@ private final class PaletteSwatch: UIView {
         backgroundColor = colour.uiColor
         let ink: UIColor = colour.takesBlackInk ? .black : .white
         [hex, details, name].forEach { $0.textColor = ink }
-        hex.text = colour.hex
-        if isWide { name.text = ColourNames.closest(colour) }
+        hex.text = colour.hexText
+        if isWide { name.text = colour.nameText }
         let store = ColourFormatSettings.shared
-        details.text = ([store.primaryFormat, store.secondaryFormat].first { $0 != .hex } ?? .oklch).formatted(colour)
-        accessibilityValue = colour.hex
+        details.text = colour.text(in: [store.primaryFormat, store.secondaryFormat].first { $0 != .hex } ?? .oklch)
+        accessibilityValue = colour.nameText == nil ? nil : hex.text
         setNeedsLayout()
     }
 
     public func copyHex() {
-        CanonCopyFeedback.copy(colour.hex)
+        CanonCopyFeedback.copy(colour.hexText)
     }
 
     public override func layoutSubviews() {

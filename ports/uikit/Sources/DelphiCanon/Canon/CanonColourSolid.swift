@@ -271,7 +271,7 @@ public final class CanonColourSolid: UIControl {
         set { point = space.point(for: newValue) }
     }
 
-    /// Every drawn colour, markers included, goes through this matrix on its sRGB values, rows on (r, g, b), then clamps:
+    /// Every drawn colour, markers included, goes through this matrix in linear sRGB, rows on (r, g, b), then clamps:
     /// a colour vision simulation. Identity draws true colours; `colour` and `point` are never changed by it.
     public private(set) var vision = matrix_identity_double3x3
     private var shownVision = matrix_identity_double3x3
@@ -315,9 +315,17 @@ public final class CanonColourSolid: UIControl {
 
     /// `colour` as `vision` draws it.
     private func seen(_ colour: DelphiColour) -> DelphiColour {
-        let rgb = (shownVision * SIMD3(colour.r, colour.g, colour.b).clamped(lowerBound: .zero, upperBound: .one))
-            .clamped(lowerBound: .zero, upperBound: .one)
-        return DelphiColour(r: rgb.x, g: rgb.y, b: rgb.z)
+        Self.seen(colour, through: shownVision)
+    }
+
+    /// `colour` through a vision matrix in linear sRGB, as the shader draws it.
+    public nonisolated static func seen(_ colour: DelphiColour, through vision: simd_double3x3) -> DelphiColour {
+        let rgb = SIMD3(colour.r, colour.g, colour.b).clamped(lowerBound: .zero, upperBound: .one)
+        guard vision != matrix_identity_double3x3 else { return DelphiColour(r: rgb.x, g: rgb.y, b: rgb.z) }
+        func linear(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        func encoded(_ v: Double) -> Double { v <= 0.0031308 ? 12.92 * v : 1.055 * pow(v, 1 / 2.4) - 0.055 }
+        let lit = (vision * SIMD3(linear(rgb.x), linear(rgb.y), linear(rgb.z))).clamped(lowerBound: .zero, upperBound: .one)
+        return DelphiColour(r: encoded(lit.x), g: encoded(lit.y), b: encoded(lit.z))
     }
 
     public var marks: [DelphiColour] = [] {
@@ -678,7 +686,7 @@ public final class CanonColourSolid: UIControl {
     }
 
     public override var accessibilityValue: String? {
-        get { "\(ColourNames.closest(colour)), \(colour.hex)" }
+        get { [colour.nameText, colour.hexText].compactMap { $0 }.joined(separator: ", ") }
         set {}
     }
 
@@ -788,7 +796,7 @@ public final class CanonColourSolid: UIControl {
             slice: SIMD4(Float(sliceAxis ?? -1), Float(ghost), Float(geometry.size), Float(flatness)),
             turn: SIMD4(Float(oldSlice ?? -1), Float(reaches.new), Float(reaches.old), Float(.pi / 2 - yaw)),
             centre: four(geometry.display(geometry.pick)),
-            vision0: four(shownVision.transpose.columns.0), vision1: four(shownVision.transpose.columns.1),
+            vision0: four(shownVision.transpose.columns.0, shownVision == matrix_identity_double3x3 ? 1 : 0), vision1: four(shownVision.transpose.columns.1),
             vision2: four(shownVision.transpose.columns.2)
         )
     }
@@ -1216,6 +1224,10 @@ extension CanonColourSolid {
                 assert(simd_length(geometry.channels(geometry.display(channels)) - channels) < 1e-9, "\(space.name) display round trip")
             }
         }
+        // machado 2009 protanopia, web's #ff0000 vector
+        let protan = simd_double3x3(rows: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]])
+        assert(seen(DelphiColour(r: 1, g: 0, b: 0), through: protan).hex == "#6D5F00")
+        assert(seen(samples[0], through: matrix_identity_double3x3) == samples[0])
         let flat = Geometry(space: .rgb, pick: [0.5, 0.5, 0.5], cut: .zero)
         let t = Geometry.march(origin: [0, 0, 6], ray: [0, 0, -1], geometry: flat)
         assert(t.map { abs($0 - 5) < 0.01 } == true, "front face of the cube")
@@ -1298,7 +1310,7 @@ private final class Renderer: NSObject, MTKViewDelegate {
         float4 slice;   // axis, ghost, box size, flatness
         float4 turn;    // old axis, two reaches, facing
         float4 centre;  // pick in the box
-        float4 vision0; // vision matrix rows
+        float4 vision0; // vision matrix rows, w identity
         float4 vision1;
         float4 vision2;
     };
@@ -1353,6 +1365,10 @@ private final class Renderer: NSObject, MTKViewDelegate {
         return select(1.055 * pow(c, 1.0 / 2.4) - 0.055, 12.92 * c, c <= 0.0031308);
     }
 
+    static float3 sRGBToLinear(float3 c) {
+        return select(pow((c + 0.055) / 1.055, 2.4), c / 12.92, c <= 0.04045);
+    }
+
     static float3 hueRGB(float h) {
         return clamp(abs(fmod(h * 6 + float3(0, 4, 2), 6.0) - 3) - 1, 0.0, 1.0);
     }
@@ -1389,7 +1405,10 @@ private final class Renderer: NSObject, MTKViewDelegate {
 
     static float3 colourAt(float3 p, constant SolidUniforms &u) {
         float3 c = trueColourAt(p, u);
-        return clamp(float3(dot(u.vision0.xyz, c), dot(u.vision1.xyz, c), dot(u.vision2.xyz, c)), 0.0, 1.0);
+        // identity: vision0.w
+        if (u.vision0.w > 0) return c;
+        c = sRGBToLinear(c);
+        return linearToSRGB(float3(dot(u.vision0.xyz, c), dot(u.vision1.xyz, c), dot(u.vision2.xyz, c)));
     }
 
     // negative inside

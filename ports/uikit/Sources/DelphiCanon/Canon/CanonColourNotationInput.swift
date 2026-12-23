@@ -1,3 +1,4 @@
+import Combine
 import DelphiCore
 import SwiftUI
 import UIKit
@@ -11,8 +12,7 @@ public final class CanonColourNotationInput: UIStackView {
     /// Reads typed text and uses it; false turns the text red. The default reads any notation with `ColourNotation` and
     /// passes a finite colour to `onColour`.
     public lazy var parse: (String) -> Bool = { [unowned self] typed in
-        // nan traps rgb conversion
-        guard let parsed = ColourNotation.parse(typed), parsed.r.isFinite, parsed.g.isFinite, parsed.b.isFinite else { return false }
+        guard let parsed = ColourNotation.parse(typed) else { return false }
         onColour?(parsed)
         return true
     }
@@ -24,6 +24,9 @@ public final class CanonColourNotationInput: UIStackView {
     public let pick = CanonButton("", systemImage: "eyedropper", kind: .cell)
     private let typing = CanonDebounce()
     private var shown = DelphiColour(r: 0, g: 0, b: 0)
+    /// Showing a colour's hex, not a text of the host's.
+    private var showsHex = false
+    private var formats: AnyCancellable?
 
     public init() {
         super.init(frame: .zero)
@@ -41,6 +44,9 @@ public final class CanonColourNotationInput: UIStackView {
                 self?.onColour?(DelphiColour.fromColor(picked))
             }
         }, for: .primaryActionTriggered)
+        formats = ColourFormatSettings.shared.changes.sink { [weak self] in
+            if let self, showsHex { show(shown) }
+        }
     }
 
     @available(*, unavailable)
@@ -49,11 +55,13 @@ public final class CanonColourNotationInput: UIStackView {
     /// Shows `colour` as hex, unless it is being typed.
     public func show(_ colour: DelphiColour) {
         shown = colour
-        show(text: colour.hex)
+        show(text: colour.hexText)
+        showsHex = true
     }
 
     /// Shows `text`, unless the field is being typed in.
     public func show(text: String) {
+        showsHex = false
         guard !field.isFirstResponder else { return }
         field.text = text
         field.textColor = .delphiForeground
