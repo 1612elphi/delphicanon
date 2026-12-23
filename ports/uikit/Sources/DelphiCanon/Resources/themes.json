@@ -46,6 +46,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#9D5400",
+    "dark": "#DF8400"
+   },
+   "accentTertiary": {
+    "light": "#006BAF",
+    "dark": "#26A1F5"
    }
   }
  },
@@ -96,6 +104,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#3B743E",
+    "dark": "#73AC75"
+   },
+   "accentTertiary": {
+    "light": "#2A6B9D",
+    "dark": "#65A3D7"
    }
   }
  },
@@ -146,6 +162,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#995100",
+    "dark": "#E89127"
+   },
+   "accentTertiary": {
+    "light": "#0066B3",
+    "dark": "#40ACFD"
    }
   }
  },
@@ -196,6 +220,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#7B5600",
+    "dark": "#CB9400"
+   },
+   "accentTertiary": {
+    "light": "#005FA7",
+    "dark": "#2BA4F8"
    }
   }
  },
@@ -246,6 +278,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#815A00",
+    "dark": "#C89100"
+   },
+   "accentTertiary": {
+    "light": "#0063AE",
+    "dark": "#26A1F5"
    }
   }
  },
@@ -296,6 +336,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#526137",
+    "dark": "#8BA855"
+   },
+   "accentTertiary": {
+    "light": "#395F7E",
+    "dark": "#5BA4DF"
    }
   }
  },
@@ -346,6 +394,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#995100",
+    "dark": "#DD8200"
+   },
+   "accentTertiary": {
+    "light": "#0066B3",
+    "dark": "#249FF3"
    }
   }
  },
@@ -396,6 +452,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#665D00",
+    "dark": "#B9B144"
+   },
+   "accentTertiary": {
+    "light": "#005F9D",
+    "dark": "#5FB4F8"
    }
   }
  },
@@ -446,6 +510,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#FF9A8C"
+   },
+   "accentSecondary": {
+    "light": "#586939",
+    "dark": "#B8DB77"
+   },
+   "accentTertiary": {
+    "light": "#206E76",
+    "dark": "#36E3F4"
    }
   }
  },
@@ -496,6 +568,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#435F00",
+    "dark": "#93B450"
+   },
+   "accentTertiary": {
+    "light": "#005898",
+    "dark": "#56AFF6"
    }
   }
  },
@@ -546,6 +626,14 @@
    "destructive": {
     "light": "#7A0E0E",
     "dark": "#FF7A6A"
+   },
+   "accentSecondary": {
+    "light": "#583100",
+    "dark": "#FFB353"
+   },
+   "accentTertiary": {
+    "light": "#073C60",
+    "dark": "#7ACBFF"
    }
   }
  },
@@ -596,6 +684,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#07731E",
+    "dark": "#6AB36D"
+   },
+   "accentTertiary": {
+    "light": "#0065AE",
+    "dark": "#57A9EA"
    }
   }
  },
@@ -646,6 +742,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#FF9A7A"
+   },
+   "accentSecondary": {
+    "light": "#725436",
+    "dark": "#FFC47C"
+   },
+   "accentTertiary": {
+    "light": "#3D5E7A",
+    "dark": "#97D7FF"
    }
   }
  },
@@ -696,6 +800,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#954F00",
+    "dark": "#DC9955"
+   },
+   "accentTertiary": {
+    "light": "#0063AE",
+    "dark": "#62ADEA"
    }
   }
  },
@@ -746,6 +858,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#006F49",
+    "dark": "#00BE87"
+   },
+   "accentTertiary": {
+    "light": "#0063AE",
+    "dark": "#38AEFF"
    }
   }
  },
@@ -796,6 +916,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#FF3030"
+   },
+   "accentSecondary": {
+    "light": "#B14488",
+    "dark": "#D969AD"
+   },
+   "accentTertiary": {
+    "light": "#007885",
+    "dark": "#009EAD"
    }
   }
  },
@@ -846,6 +974,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#673E0F",
+    "dark": "#E6A562"
+   },
+   "accentTertiary": {
+    "light": "#1A4B71",
+    "dark": "#6FB8F5"
    }
   }
  },
@@ -896,6 +1032,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#FF5555"
+   },
+   "accentSecondary": {
+    "light": "#9F5500",
+    "dark": "#FDA646"
+   },
+   "accentTertiary": {
+    "light": "#007197",
+    "dark": "#00CAFE"
    }
   }
  },
@@ -946,6 +1090,14 @@
    "destructive": {
     "light": "#A94F58",
     "dark": "#E0848C"
+   },
+   "accentSecondary": {
+    "light": "#835B33",
+    "dark": "#E6C19F"
+   },
+   "accentTertiary": {
+    "light": "#6F5988",
+    "dark": "#D2BFEA"
    }
   }
  },
@@ -996,6 +1148,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#8D4A00",
+    "dark": "#CC9F75"
+   },
+   "accentTertiary": {
+    "light": "#005FA1",
+    "dark": "#7CACD4"
    }
   }
  },
@@ -1046,6 +1206,14 @@
    "destructive": {
     "light": "#C40000",
     "dark": "#FF5A4A"
+   },
+   "accentSecondary": {
+    "light": "#436E45",
+    "dark": "#75D07A"
+   },
+   "accentTertiary": {
+    "light": "#615F93",
+    "dark": "#B9B5FF"
    }
   }
  },
@@ -1096,6 +1264,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#FF9A9A"
+   },
+   "accentSecondary": {
+    "light": "#A55900",
+    "dark": "#FFD39C"
+   },
+   "accentTertiary": {
+    "light": "#00769C",
+    "dark": "#8DE9FF"
    }
   }
  },
@@ -1146,6 +1322,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#FF8A80"
+   },
+   "accentSecondary": {
+    "light": "#706700",
+    "dark": "#CEC228"
+   },
+   "accentTertiary": {
+    "light": "#0067B5",
+    "dark": "#73C7FF"
    }
   }
  },
@@ -1196,6 +1380,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#416742",
+    "dark": "#64BA69"
+   },
+   "accentTertiary": {
+    "light": "#695481",
+    "dark": "#C194F4"
    }
   }
  },
@@ -1246,6 +1438,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#3A593B",
+    "dark": "#65B869"
+   },
+   "accentTertiary": {
+    "light": "#345570",
+    "dark": "#4FACF5"
    }
   }
  },
@@ -1296,6 +1496,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#007515",
+    "dark": "#8EC08F"
+   },
+   "accentTertiary": {
+    "light": "#0066B3",
+    "dark": "#83B9E7"
    }
   }
  },
@@ -1346,6 +1554,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#9D5400",
+    "dark": "#E18A1C"
+   },
+   "accentTertiary": {
+    "light": "#00727E",
+    "dark": "#00AFC0"
    }
   }
  },
@@ -1396,6 +1612,14 @@
    "destructive": {
     "light": "#CC272E",
     "dark": "#D74745"
+   },
+   "accentSecondary": {
+    "light": "#9B5300",
+    "dark": "#E48900"
+   },
+   "accentTertiary": {
+    "light": "#0067B5",
+    "dark": "#2DA6FA"
    }
   }
  }
