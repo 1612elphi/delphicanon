@@ -75,6 +75,7 @@
 }
 
 .canon-colour-strip-value {
+	font-family: var(--canon-mono-font);
 	flex: none;
 	color: var(--canon-muted-foreground);
 	font-size: var(--canon-text-footnote);

@@ -1,9 +1,17 @@
 /* demo only; the published addon ships tokens and component styles, not this */
 @font-face {
-	font-family: "iA Writer Quattro";
+	font-family: "Open Sans Condensed";
 	font-style: normal;
 	font-weight: 400 700;
-	src: url("/fonts/iAWriterQuattroV.woff2") format("woff2");
+	src: url("/fonts/OpenSansCondensedV.woff2") format("woff2");
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Open Sans Condensed";
+	font-style: italic;
+	font-weight: 400 700;
+	src: url("/fonts/OpenSansCondensedV-Italic.woff2") format("woff2");
 	font-display: swap;
 }
 

@@ -50,6 +50,7 @@
 }
 
 .canon-colour-card-ratio {
+	font-family: var(--canon-mono-font);
 	font-size: var(--canon-text-caption);
 	font-variant-numeric: tabular-nums;
 }

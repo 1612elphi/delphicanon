@@ -21,6 +21,7 @@
 }
 
 .canon-figure-text {
+	font-family: var(--canon-mono-font);
 	font-size: var(--canon-figure-size);
 	font-weight: var(--canon-weight-bold);
 	font-variant-numeric: tabular-nums;

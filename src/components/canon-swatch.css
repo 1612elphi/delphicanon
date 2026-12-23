@@ -9,7 +9,7 @@
 	border: 0;
 	border-radius: 0;
 	container-type: inline-size;
-	font-family: var(--canon-font);
+	font-family: var(--canon-mono-font);
 	font-size: var(--canon-text-caption);
 	font-variant-numeric: tabular-nums;
 	cursor: pointer;

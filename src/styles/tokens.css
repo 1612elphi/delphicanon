@@ -23,21 +23,20 @@
 	--canon-panel-padding: 16px;
 	--canon-panel-spacing: 12px;
 
-	/* the consumer supplies the @font-face */
-	--canon-font:
-		"iA Writer Quattro", ui-monospace, "Cascadia Mono", menlo,
-		monaco, consolas, monospace;
+	/* consumer supplies @font-face; Open Sans wdth 75 for SF Condensed */
+	--canon-font: "Open Sans Condensed", system-ui, sans-serif;
+	/* the parts iOS sets in delphiMono */
+	--canon-mono-font:
+		ui-monospace, "Cascadia Mono", menlo, monaco, consolas,
+		monospace;
 
-	/*
-   * iOS text styles, scaled: Quattro is about a third wider than SF
-   * Condensed, so the iOS point sizes truncate segment titles
-   */
-	--canon-text-title2: 20px;
-	--canon-text-title3: 18px;
-	--canon-text-body: 15px;
-	--canon-text-subheadline: 13px;
-	--canon-text-footnote: 12px;
-	--canon-text-caption: 11px;
+	/* iOS text styles */
+	--canon-text-title2: 22px;
+	--canon-text-title3: 20px;
+	--canon-text-body: 17px;
+	--canon-text-subheadline: 15px;
+	--canon-text-footnote: 13px;
+	--canon-text-caption: 12px;
 	--canon-weight-regular: 400;
 	--canon-weight-medium: 500;
 	--canon-weight-semibold: 600;
@@ -98,12 +97,12 @@
 	--canon-loupe-shadow: 0 3px 16px rgb(0 0 0 / 35%);
 	--canon-loupe-ink-dark: black;
 	--canon-loupe-ink-light: white;
-	--canon-text-big-number: 32px;
+	--canon-text-big-number: 36px;
 	--canon-value-line-fade: 250ms;
 	--canon-canvas-refit: 300ms;
 
 	/* shell: Sidebar, SidebarRow, EdgeLight in the Mac app's MainWindow.swift */
-	--canon-text-callout: 14px;
+	--canon-text-callout: 16px;
 	--canon-icon-row: 16px;
 	--canon-sidebar-width: 240px;
 	--canon-sidebar-row-compact: 32px;

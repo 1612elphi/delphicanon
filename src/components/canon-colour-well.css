@@ -54,6 +54,7 @@
 }
 
 .canon-colour-well-field {
+	font-family: var(--canon-mono-font);
 	display: flex;
 	gap: 3px;
 	font-size: var(--canon-text-body);
@@ -86,6 +87,7 @@
 }
 
 .canon-colour-well-echo {
+	font-family: var(--canon-mono-font);
 	overflow: hidden;
 	color: var(--canon-muted-foreground);
 	font-size: var(--canon-text-caption);

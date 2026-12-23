@@ -12,6 +12,7 @@
 
 .canon-tiles-label,
 .canon-tiles-value {
+	font-family: var(--canon-mono-font);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;

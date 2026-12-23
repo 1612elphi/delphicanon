@@ -18,3 +18,8 @@
 	flex: none;
 	inline-size: var(--canon-control-height);
 }
+
+/* beats .canon-text-cell, whichever sheet loads last */
+.canon-colour-notation-input .canon-colour-notation-input-field {
+	font-family: var(--canon-mono-font);
+}

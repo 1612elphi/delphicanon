@@ -47,6 +47,7 @@
 }
 
 .canon-toast-detail {
+	font-family: var(--canon-mono-font);
 	min-inline-size: 0;
 	overflow: hidden;
 	font-size: var(--canon-text-footnote);

@@ -10,7 +10,7 @@
 	background: var(--canon-muted);
 	color: var(--canon-foreground);
 	caret-color: var(--canon-primary);
-	font-family: var(--canon-font);
+	font-family: var(--canon-mono-font);
 	font-size: var(--canon-text-footnote);
 	line-height: 1.4;
 	resize: none;
