@@ -20,6 +20,7 @@
 	color: var(--canon-foreground);
 	caret-color: var(--canon-primary);
 	font: inherit;
+	font-family: var(--canon-mono-font);
 	font-size: var(--canon-text-big-number);
 	font-weight: var(--canon-weight-bold);
 	font-variant-numeric: tabular-nums;

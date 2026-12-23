@@ -21,8 +21,9 @@ The 0BSD grant above covers the code and data written for delphicanon. The
 files below are the work of others, carried in this repository under their
 own licences, which continue to apply to them:
 
-  public/fonts/iAWriterQuattroV.woff2
-      iA Writer Quattro (Information Architects), SIL Open Font License 1.1.
+  public/fonts/OpenSansCondensedV.woff2, OpenSansCondensedV-Italic.woff2
+      Open Sans (The Open Sans Project Authors), SIL Open Font License
+      1.1; instanced at width 75, weight 400 to 700.
 
   public/fonts/fluoWrite-Regular.otf
       FluoWrite (Speak the Sky, https://speakthesky.com), proprietary;

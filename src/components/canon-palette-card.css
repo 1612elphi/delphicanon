@@ -51,6 +51,7 @@
 .canon-palette-card-name,
 .canon-palette-card-details,
 .canon-palette-card-hex {
+	font-family: var(--canon-mono-font);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -58,6 +59,7 @@
 
 .canon-palette-card-name,
 .canon-palette-card-details {
+	font-family: var(--canon-mono-font);
 	opacity: 0;
 	transition: opacity 200ms;
 }

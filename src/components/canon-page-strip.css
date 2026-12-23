@@ -148,6 +148,7 @@
 }
 
 .canon-page-strip-number {
+	font-family: var(--canon-mono-font);
 	box-sizing: border-box;
 	inline-size: 100%;
 	block-size: 15px;

@@ -53,10 +53,7 @@ export const tool = {
 	icon: square,
 };
 
-// ∑CG: status row under the drop zone when a file does not decode as an image
-//   spec: says the file could not be read as an image and to try another; one sentence, at most 48 chars, plain, no blame
-//   sample: "That file is not an image this browser reads."
-const loadFailed = '∑CG';
+const loadFailed = 'That file is not an image this browser can decode';
 
 // ?matteStyle=<0 blur, 1 solid, 2 gradient> ?matteRatio=16:9 ?matteWidth=<px> ?mattePadding=<px> ?matteColour=%231e6626: the iOS -mattestyle, -matteratio, -mattewidth, -mattepadding, -mattecolour flags
 const query = new URLSearchParams(window.location.search);

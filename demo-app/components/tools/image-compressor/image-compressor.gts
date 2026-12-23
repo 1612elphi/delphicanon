@@ -44,20 +44,11 @@ const startFormat =
 	Number(query.get('compressFormat') ?? (webp < 0 ? 0 : webp)) || 0;
 const startQuality = Number(query.get('compressQuality') ?? 75) || 75;
 
-// ∑CG: main pane, empty row where the comparison appears once an image is loaded
-//   spec: says the comparison needs an image; the iOS "Add an image to compare"; at most 32 chars, no period
-//   sample: "Add an image to compare"
-const placeholderText = '∑CG';
+const placeholderText = 'Add an image to compare';
 
-// ∑CG: over the dimmed original when the chosen format cannot encode it
-//   spec: the iOS "This format couldn't encode this image"; one sentence, at most 48 chars, no period
-//   sample: "This format couldn't encode this image"
-const encodeFailure = '∑CG';
+const encodeFailure = "This format couldn't encode this image";
 
-// ∑CG: over the empty comparison when the file cannot be decoded as an image
-//   spec: says the file could not be read as an image; one sentence, at most 48 chars, no period
-//   sample: "This file couldn't be read as an image"
-const decodeFailure = '∑CG';
+const decodeFailure = "This file couldn't be read as an image";
 
 const qualityReadout = (value: number) => String(Math.round(value));
 

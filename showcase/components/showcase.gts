@@ -45,7 +45,7 @@ const tokensNote =
 	'Every component imports tokens.css with the --canon-* properties; the CLIs install it as canon-tokens.';
 
 const fontsNote =
-	'Supply the @font-face rules for iA Writer Quattro and, for CanonTimecode, FluoWrite; without them the text falls back to system monospace.';
+	'Supply the @font-face rules for Open Sans Condensed and, for CanonTimecode, FluoWrite.';
 
 const frameworks = ['ember', 'react', 'vue', 'svelte'] as const;
 type Framework = (typeof frameworks)[number];
@@ -514,7 +514,12 @@ export default class Showcase extends Component {
 									>{{fontsNote}}</p>
 									<CanonValueLine
 										@label="--canon-font"
-										@value='"iA Writer Quattro"'
+										@value='"Open Sans Condensed"'
+										@layout="wrapping"
+									/>
+									<CanonValueLine
+										@label="--canon-mono-font"
+										@value="ui-monospace"
 										@layout="wrapping"
 									/>
 									<CanonValueLine

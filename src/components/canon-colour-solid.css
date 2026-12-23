@@ -41,7 +41,7 @@
 	inset-inline-start: 0;
 	transform: translate(-50%, -50%);
 	color: var(--canon-muted-foreground);
-	font-family: var(--canon-font);
+	font-family: var(--canon-mono-font);
 	font-size: var(--canon-text-caption);
 	font-weight: var(--canon-weight-semibold);
 	line-height: 1;

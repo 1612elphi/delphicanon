@@ -37,6 +37,7 @@
 }
 
 .canon-value-line-label {
+	font-family: var(--canon-mono-font);
 	flex: none;
 	inline-size: var(--canon-value-line-label);
 	color: var(--canon-muted-foreground);
@@ -45,6 +46,7 @@
 }
 
 .canon-value-line-value {
+	font-family: var(--canon-mono-font);
 	flex: 1 1 auto;
 	min-inline-size: 0;
 	overflow: hidden;

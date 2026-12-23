@@ -63,7 +63,7 @@ export default class CanonSegmented extends Component<CanonSegmentedSignature> {
 			@boxed={{@boxed}}
 			...attributes
 		>
-			{{#each this.cells as |cell|}}
+			{{#each this.cells key="index" as |cell|}}
 				<CanonButton
 					role="radio"
 					aria-checked={{if
